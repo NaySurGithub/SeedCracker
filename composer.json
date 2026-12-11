@@ -1,0 +1,33 @@
+{
+    "name": "nay/seedcracker",
+    "description": "Mammoth plugin that reads the world seed from the server's StartGamePacket",
+    "type": "project",
+    "license": "LGPL-3.0-only",
+    "require": {
+        "php": "^8.4"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/NaySurGithub/Mammoth"
+        }
+    ],
+    "require-dev": {
+        "naysurgithub/mammoth": "dev-main",
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "seedcracker\\": "src/seedcracker/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "seedcracker\\tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "homepage": "https://github.com/NaySurGithub/SeedCracker"
+}

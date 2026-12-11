@@ -1,0 +1,13 @@
+name: SeedCracker
+main: seedcracker\Main
+version: 1.0.0
+api: 1.0.0
+author: Nay
+description: Reads the world seed the server sends when you join and keeps it.
+commands:
+  seed:
+    description: Shows the seed of the world you joined
+    usage: .seed
+  locate:
+    description: Finds the nearest structure or biome from the seed
+    usage: .locate <structure|biome> | .locate biome <biome>
