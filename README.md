@@ -55,6 +55,12 @@ composer test
 Install the plugin by copying this folder (with `bin/`) into Mammoth's `plugins/` folder. A ready engine is attached
 to every [release](https://github.com/NaySurGithub/SeedCracker/releases).
 
+## Releasing
+
+Bump `version` in `plugin.yml`, then push a tag: `git tag v1.1.0 && git push origin v1.1.0`. The
+[release workflow](.github/workflows/release.yml) builds the engine on Windows, runs the tests and publishes
+`SeedCracker-<version>.zip`. `scripts/package.sh` makes the same zip locally after `engine/build.sh`.
+
 ## License
 
 [GNU LGPL v3.0](LICENSE), like Mammoth and Falcon.

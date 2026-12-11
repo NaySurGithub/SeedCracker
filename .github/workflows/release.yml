@@ -1,0 +1,92 @@
+# a v* tag builds the engine on Windows, tests the plugin and publishes the release with the plugin zip
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish again
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - run: composer install --no-interaction --no-progress
+      - run: composer test
+
+  release:
+    needs: test
+    runs-on: windows-2022
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          path: SeedCracker
+
+      # the engine is built on Falcon's world generator
+      - uses: actions/checkout@v4
+        with:
+          repository: Falcon-MC/Falcon
+          ref: dev
+          path: Falcon
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+
+      - name: Cache the pinned MSYS2 packages
+        uses: actions/cache@v4
+        with:
+          path: .msys2-packages
+          key: msys2-toolchain-${{ hashFiles('Falcon/.github/msys2/toolchain.txt') }}
+
+      - name: Install Falcon's pinned toolchain
+        shell: msys2 {0}
+        run: |
+          bash Falcon/.github/msys2/install.sh .msys2-packages
+          pacman -S --noconfirm --needed zip
+
+      - name: Build the engine
+        shell: msys2 {0}
+        run: |
+          cmake -S SeedCracker/engine -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFALCON_DIR="$PWD/Falcon"
+          cmake --build build --target seedcracker-engine --parallel 4
+          mkdir -p SeedCracker/bin
+          cp build/seedcracker-engine.exe SeedCracker/bin/
+
+      - name: Check the engine
+        shell: msys2 {0}
+        run: |
+          answer="$(printf 'structure 12345 0 village 0 0\n' | SeedCracker/bin/seedcracker-engine.exe)"
+          echo "$answer"
+          echo "$answer" | grep -q '"ok":true'
+
+      - name: Package
+        id: package
+        shell: msys2 {0}
+        run: echo "zip=SeedCracker/$(SeedCracker/scripts/package.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd SeedCracker
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "../${{ steps.package.outputs.zip }}" --clobber
+          else
+            gh release create "$TAG" "../${{ steps.package.outputs.zip }}" --title "SeedCracker ${TAG#v}" --generate-notes
+          fi

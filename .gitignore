@@ -7,3 +7,4 @@
 /bin/
 /engine/build*/
 /engine/.deps/
+/dist/
